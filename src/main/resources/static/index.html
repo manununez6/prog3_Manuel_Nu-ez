@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Red logística CABA · TPO Programación III</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --papel: #F3EFE6;
+    --papel-2: #EAE4D7;
+    --tarjeta: #FBF9F4;
+    --tinta: #1D1C1A;
+    --tinta-2: #4A4741;
+    --gris: #8C877C;
+    --linea: #CFC7B6;
+    --agua: #D6E2E4;
+    --agua-borde: #B5C8CC;
+    --senal: #E2552B;
+    --senal-suave: #F7D9CC;
+    --verde: #23735F;
+    --verde-suave: #D3E8E0;
+    --azul: #2C55B8;
+    --azul-suave: #DCE4F6;
+    --ocre: #C08A1E;
+    --sans: "Archivo", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", "Consolas", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--papel);
+    color: var(--tinta);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  /* ---------- encabezado ---------- */
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 32px 18px;
+    border-bottom: 2px solid var(--tinta);
+  }
+  .marca { display: flex; align-items: center; gap: 16px; }
+  .marca .logo {
+    width: 46px; height: 46px; border-radius: 10px;
+    background: var(--tinta); color: var(--papel);
+    display: grid; place-items: center;
+  }
+  h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.02em;
+    margin: 0; line-height: 1.05;
+  }
+  .sub { font-size: 13px; color: var(--tinta-2); margin-top: 4px; }
+  .sub b { font-weight: 600; color: var(--tinta); }
+  .estado {
+    font-family: var(--mono); font-size: 12.5px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 12px; border: 1.5px solid var(--tinta); border-radius: 999px;
+    background: var(--tarjeta); white-space: nowrap;
+  }
+  .estado .punto { width: 9px; height: 9px; border-radius: 50%; background: var(--gris); }
+  .estado.ok .punto { background: var(--verde); box-shadow: 0 0 0 3px var(--verde-suave); }
+  .estado.mal .punto { background: var(--senal); box-shadow: 0 0 0 3px var(--senal-suave); }
+
+  /* ---------- layout ---------- */
+  main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(380px, 1fr);
+    gap: 24px;
+    padding: 24px 32px 32px;
+    align-items: start;
+  }
+  @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+
+  .mapa-caja {
+    background: var(--tarjeta);
+    border: 1.5px solid var(--tinta);
+    border-radius: 14px;
+    overflow: hidden;
+    position: sticky; top: 16px;
+  }
+  .mapa-barra {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 10px 16px; border-bottom: 1px solid var(--linea);
+    font-size: 13px; color: var(--tinta-2);
+  }
+  .mapa-barra .seleccion { font-family: var(--mono); font-size: 12.5px; color: var(--tinta); }
+  .mapa-barra .seleccion span { padding: 2px 7px; border-radius: 5px; background: var(--papel-2); }
+  .mapa-barra .seleccion span.o { background: var(--tinta); color: var(--papel); }
+  .mapa-barra .seleccion span.d { background: var(--senal); color: #fff; }
+  #mapa { display: block; width: 100%; height: auto; }
+  .leyenda {
+    display: flex; flex-wrap: wrap; gap: 16px;
+    padding: 10px 16px; border-top: 1px solid var(--linea);
+    font-size: 12px; color: var(--tinta-2);
+  }
+  .leyenda i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  .leyenda .l-dep { width: 12px; height: 12px; background: var(--tinta); border-radius: 3px; }
+  .leyenda .l-ent { width: 12px; height: 12px; border: 2px solid var(--tinta); border-radius: 50%; background: var(--tarjeta); }
+  .leyenda .l-ruta { width: 22px; height: 0; border-top: 2px solid var(--linea); }
+  .leyenda .l-paq { width: 11px; height: 11px; background: var(--ocre); border-radius: 2px; }
+
+  /* ---------- SVG del mapa ---------- */
+  .agua { fill: var(--agua); }
+  .costa { fill: none; stroke: var(--agua-borde); stroke-width: 1.5; }
+  .rio-txt { font-family: var(--sans); font-style: italic; font-size: 15px; fill: #7E9A9F; letter-spacing: 0.08em; }
+  .cuadricula line { stroke: #E6E0D3; stroke-width: 1; }
+  .arista { stroke: var(--linea); stroke-width: 3; stroke-linecap: round; transition: stroke .25s, stroke-width .25s, opacity .25s; }
+  .arista.tenue { opacity: .35; }
+  .arista.camino { stroke: var(--senal); stroke-width: 6; opacity: 1; }
+  .arista.arbol { stroke: var(--verde); stroke-width: 6; opacity: 1; }
+  .arista.descartada { stroke-dasharray: 2 7; opacity: .7; }
+  .km rect { fill: var(--tarjeta); stroke: var(--linea); stroke-width: 1; }
+  .km text { font-family: var(--mono); font-size: 11.5px; fill: var(--tinta-2); text-anchor: middle; dominant-baseline: central; }
+  .km.activo rect { fill: var(--tinta); stroke: var(--tinta); }
+  .km.activo text { fill: var(--papel); }
+  .trazo {
+    fill: none; stroke: var(--senal); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: var(--largo); stroke-dashoffset: var(--largo);
+    animation: dibujar 1.1s ease-out forwards;
+  }
+  @keyframes dibujar { to { stroke-dashoffset: 0; } }
+  .nodo { cursor: pointer; }
+  .nodo .forma { fill: var(--tarjeta); stroke: var(--tinta); stroke-width: 2.5; transition: fill .2s, transform .2s; }
+  .nodo.deposito .forma { fill: var(--tinta); }
+  .nodo .sigla { font-family: var(--mono); font-weight: 600; font-size: 12px; text-anchor: middle; dominant-baseline: central; fill: var(--tinta); pointer-events: none; }
+  .nodo.deposito .sigla { fill: var(--papel); }
+  .nodo .nombre { font-family: var(--sans); font-weight: 600; font-size: 13px; fill: var(--tinta); pointer-events: none; paint-order: stroke; stroke: var(--tarjeta); stroke-width: 4px; stroke-linejoin: round; }
+  .nodo:hover .forma { fill: var(--papel-2); }
+  .nodo.deposito:hover .forma { fill: #3a3833; }
+  .nodo.en-camino .forma { stroke: var(--senal); stroke-width: 3.5; }
+  .nodo.es-origen .forma { fill: var(--tinta); stroke: var(--tinta); }
+  .nodo.es-origen .sigla { fill: var(--papel); }
+  .nodo.es-destino .forma { fill: var(--senal); stroke: var(--senal); }
+  .nodo.es-destino .sigla { fill: #fff; }
+  .nodo.apagado { opacity: .35; }
+  .orden circle { fill: var(--azul); }
+  .orden text { font-family: var(--mono); font-weight: 600; font-size: 12px; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+  .orden { animation: aparecer .3s ease-out; transform-box: fill-box; transform-origin: center; }
+  @keyframes aparecer { from { transform: scale(0); } to { transform: scale(1); } }
+  .paq rect { fill: var(--ocre); }
+  .paq.elegido rect { fill: var(--senal); }
+  .paq.camioneta-1 rect { fill: var(--azul); }
+  .paq.camioneta-2 rect { fill: var(--verde); }
+  .paq.camioneta-3 rect { fill: var(--senal); }
+  .paq.camioneta-4 rect { fill: var(--ocre); }
+  .paq.camioneta-5 rect { fill: #7A4FA0; }
+  .paq.camioneta-6 rect { fill: #6B6B6B; }
+  .paq.apagado { opacity: .25; }
+  .paq text { font-family: var(--mono); font-size: 10.5px; font-weight: 600; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+
+  /* ---------- panel ---------- */
+  .panel { display: flex; flex-direction: column; gap: 16px; }
+  .pestanas {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .pestanas button {
+    font-family: var(--sans); font-size: 13px; font-weight: 600;
+    padding: 9px 6px; border-radius: 9px; cursor: pointer;
+    background: transparent; color: var(--tinta-2);
+    border: 1.5px solid var(--linea);
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .pestanas button:hover { border-color: var(--tinta); color: var(--tinta); }
+  .pestanas button.activa { background: var(--tinta); color: var(--papel); border-color: var(--tinta); }
+  .pestanas button small { display: block; font-family: var(--mono); font-size: 10.5px; font-weight: 400; opacity: .75; margin-top: 1px; }
+
+  .tarjeta {
+    background: var(--tarjeta); border: 1.5px solid var(--tinta); border-radius: 14px;
+    padding: 20px 22px;
+  }
+  .tarjeta h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 4px; }
+  .tarjeta .que { color: var(--tinta-2); font-size: 14px; margin: 0 0 14px; }
+  .chip-tec {
+    display: inline-flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .chip-tec span {
+    font-family: var(--mono); font-size: 11.5px; padding: 3px 8px; border-radius: 6px;
+    background: var(--papel-2); color: var(--tinta-2);
+  }
+  .controles { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+  .campo { display: flex; flex-direction: column; gap: 4px; }
+  .campo label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); }
+  select, input[type=number] {
+    font-family: var(--sans); font-size: 14px; color: var(--tinta);
+    padding: 8px 10px; border-radius: 8px; border: 1.5px solid var(--linea);
+    background: #fff; min-width: 0;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--tinta); }
+  input[type=number] { width: 92px; }
+  .btn {
+    font-family: var(--sans); font-size: 14px; font-weight: 700;
+    padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    background: var(--senal); color: #fff; border: 1.5px solid var(--senal);
+    transition: transform .1s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.06); }
+  .btn:active { transform: translateY(1px); }
+  .btn.sec { background: transparent; color: var(--tinta); border-color: var(--tinta); }
+  .btn.sec:hover { background: var(--papel-2); }
+  .btn:disabled { opacity: .5; cursor: wait; }
+
+  .resultado { min-height: 60px; }
+  .vacio { color: var(--gris); font-size: 14px; padding: 6px 0; }
+  .error {
+    background: var(--senal-suave); color: #8A2A0E; border-radius: 9px;
+    padding: 10px 12px; font-size: 14px;
+  }
+  .grande { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 12px; }
+  .grande b { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .grande span { color: var(--tinta-2); font-size: 14px; }
+  .tramos { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--linea); }
+  .tramos li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--linea); font-size: 14px;
+  }
+  .tramos li .ids { font-family: var(--mono); font-size: 13px; }
+  .tramos li .ids em { font-style: normal; color: var(--gris); padding: 0 6px; }
+  .tramos li .n { font-family: var(--mono); font-size: 11px; color: var(--gris); width: 22px; display: inline-block; }
+  .tramos li .c { font-family: var(--mono); font-weight: 600; }
+  .nota {
+    margin-top: 14px; padding: 10px 12px; border-left: 3px solid var(--ocre);
+    background: #F6EEDA; font-size: 13.5px; color: var(--tinta-2); border-radius: 0 8px 8px 0;
+  }
+  .nota b { color: var(--tinta); }
+
+  .secuencia { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .secuencia .paso {
+    font-family: var(--mono); font-size: 13px; padding: 5px 9px; border-radius: 7px;
+    background: var(--papel-2); display: inline-flex; gap: 6px; align-items: center;
+    opacity: .3; transition: opacity .2s, background .2s;
+  }
+  .secuencia .paso.visto { opacity: 1; }
+  .secuencia .paso.actual { background: var(--azul); color: #fff; }
+  .secuencia .paso small { font-size: 10.5px; color: var(--gris); }
+  .secuencia .paso.actual small { color: #C9D5F5; }
+
+  .lista-rutas { display: flex; flex-direction: column; gap: 6px; max-height: 360px; overflow: auto; padding-right: 4px; }
+  .ruta-item {
+    display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center;
+    padding: 9px 12px; border: 1.5px solid var(--linea); border-radius: 9px; cursor: pointer;
+    background: #fff; text-align: left; font: inherit; color: inherit;
+  }
+  .ruta-item:hover { border-color: var(--tinta); }
+  .ruta-item.activa { border-color: var(--senal); background: #FFF6F2; }
+  .ruta-item .n { font-family: var(--mono); font-size: 12px; color: var(--gris); }
+  .ruta-item .camino { font-family: var(--mono); font-size: 12.5px; }
+  .ruta-item .km { font-family: var(--mono); font-weight: 600; font-size: 13px; }
+  .ruta-item .saltos { font-size: 11.5px; color: var(--gris); display: block; text-align: right; font-weight: 400; }
+  .resumen-fila { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .dato {
+    flex: 1; min-width: 100px; padding: 10px 12px; border-radius: 9px; background: var(--papel-2);
+  }
+  .dato small { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); }
+  .dato b { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+  table { border-collapse: collapse; width: 100%; }
+  .matriz-caja { overflow: auto; }
+  .matriz { font-family: var(--mono); font-size: 12px; }
+  .matriz th, .matriz td { padding: 5px 4px; text-align: center; border: 1px solid #E3DDCF; }
+  .matriz th { background: var(--papel-2); font-weight: 600; }
+  .matriz td { cursor: pointer; }
+  .matriz td.cero { color: #C9C2B3; }
+  .matriz td:hover, .matriz td.marcada { background: var(--senal); color: #fff; }
+  .matriz tr:hover th:first-child { background: var(--tinta); color: var(--papel); }
+
+  .tabla { font-size: 14px; }
+  .tabla th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--gris); padding: 6px 8px; border-bottom: 1.5px solid var(--tinta); }
+  .tabla td { padding: 8px; border-bottom: 1px solid var(--linea); font-family: var(--mono); font-size: 13px; }
+  .tabla td.pos { color: var(--gris); width: 32px; }
+  .tabla .criterio { background: #F6EEDA; font-weight: 600; }
+  .tabla th.num, .tabla td.num { text-align: right; }
+
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .caja-tec { border: 1.5px solid var(--linea); border-radius: 11px; padding: 14px; background: #fff; }
+  .caja-tec.gana { border-color: var(--verde); box-shadow: inset 0 0 0 1px var(--verde); }
+  .caja-tec h3 { font-size: 14px; margin: 0 0 2px; }
+  .caja-tec .tec { font-size: 12px; color: var(--gris); margin-bottom: 10px; }
+  .caja-tec .plata { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .caja-tec .sello {
+    display: inline-block; font-size: 11px; font-weight: 700; color: var(--verde);
+    background: var(--verde-suave); padding: 2px 7px; border-radius: 5px; margin-left: 6px; vertical-align: middle;
+  }
+  .barra-carga { height: 22px; border-radius: 6px; background: var(--papel-2); display: flex; overflow: hidden; margin: 10px 0 4px; }
+  .barra-carga div {
+    height: 100%; display: grid; place-items: center; color: #fff;
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    border-right: 2px solid #fff;
+  }
+  .barra-pie { font-family: var(--mono); font-size: 11.5px; color: var(--gris); display: flex; justify-content: space-between; }
+  .paquetes-mini { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .paquetes-mini span { font-family: var(--mono); font-size: 11.5px; padding: 3px 7px; border-radius: 6px; background: var(--papel-2); }
+
+  .camionetas { display: flex; flex-direction: column; gap: 10px; }
+  .camioneta { display: grid; grid-template-columns: 96px 1fr 56px; gap: 10px; align-items: center; }
+  .camioneta .nom { font-size: 13px; font-weight: 600; }
+  .camioneta .tot { font-family: var(--mono); font-size: 13px; text-align: right; font-weight: 600; }
+  .camioneta .barra-carga { margin: 0; height: 30px; }
+  .camioneta.max .tot { color: var(--senal); }
+  .rango { display: flex; align-items: center; gap: 10px; }
+  .rango input { accent-color: var(--senal); width: 160px; }
+  .rango b { font-family: var(--mono); font-size: 18px; width: 22px; }
+
+  footer { padding: 0 32px 24px; font-size: 12px; color: var(--gris); }
+  footer code { font-family: var(--mono); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="marca">
+    <div class="logo" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="5" cy="20" r="3"/><circle cx="21" cy="6" r="3"/><circle cx="20" cy="20" r="2.2"/>
+        <path d="M7.5 18.2 18.6 7.8M8 20h9.8M20.6 9v8.8"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Red logística CABA</h1>
+      <div class="sub">TPO Programación III · <b>Manuel Nuñez</b> · Depósito en Barracas, reparto a 9 barrios</div>
+    </div>
+  </div>
+  <div class="estado" id="estado"><span class="punto"></span><span id="estado-txt">Conectando con la API…</span></div>
+</header>
+
+<main>
+  <section class="mapa-caja">
+    <div class="mapa-barra">
+      <span>Tocá un barrio para elegir el <b>origen</b>, y otro para el <b>destino</b></span>
+      <span class="seleccion" id="seleccion"></span>
+    </div>
+    <svg id="mapa" viewBox="0 0 800 600" role="img" aria-label="Mapa de la red logística"></svg>
+    <div class="leyenda">
+      <span><i class="l-dep"></i>Depósito</span>
+      <span><i class="l-ent"></i>Punto de entrega</span>
+      <span><i class="l-ruta"></i>Ruta (km)</span>
+      <span><i class="l-paq"></i>Paquete a entregar</span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <nav class="pestanas" id="pestanas"></nav>
+    <div class="tarjeta" id="tarjeta"></div>
+  </section>
+</main>
+
+<footer>Spring Boot + Neo4j · la página consume los endpoints <code>/api/grafo/*</code>, <code>/api/seleccion/*</code> y <code>/api/mapa</code></footer>
+
+<script>
+/* =========================================================
+   Datos y estado
+   ========================================================= */
+
+// Ubicacion aproximada de cada barrio (latitud, longitud) para dibujar el mapa.
+// Si en la base aparece un nodo que no esta aca, se acomoda en un circulo.
+const UBICACION = {
+  DEP: [-34.6450, -58.3790],
+  SNT: [-34.6215, -58.3720],
+  MIC: [-34.6035, -58.3760],
+  REC: [-34.5875, -58.3975],
+  PAL: [-34.5790, -58.4250],
+  BEL: [-34.5620, -58.4560],
+  ALM: [-34.6090, -58.4200],
+  CAB: [-34.6190, -58.4420],
+  FLO: [-34.6300, -58.4660],
+  VUR: [-34.5740, -58.4870],
+};
+// Donde va el nombre respecto del circulo: [dx, dy, alineacion]
+const ETIQUETA = {
+  DEP: [0, 36, 'middle'], SNT: [26, 5, 'start'], MIC: [26, 5, 'start'],
+  REC: [26, 5, 'start'], PAL: [0, -30, 'middle'], BEL: [0, -30, 'middle'],
+  ALM: [0, 36, 'middle'], CAB: [0, 36, 'middle'], FLO: [0, 36, 'middle'],
+  VUR: [0, -30, 'middle'],
+};
+
+const estado = {
+  nodos: [], rutas: [], paquetes: [],
+  pos: {},             // id -> {x, y}
+  nombre: {},          // id -> nombre
+  costo: {},           // "A|B" -> km
+  origen: 'DEP', destino: 'VUR',
+  pestana: 'camino',
+  animacion: null,
+};
+
+const clave = (a, b) => [a, b].sort().join('|');
+const $ = (sel, raiz = document) => raiz.querySelector(sel);
+const fmtKm = n => (Number.isInteger(n) ? n : n.toFixed(1)) + ' km';
+const fmtPlata = n => '$ ' + Math.round(n).toLocaleString('es-AR');
+const fmtKg = n => (Number.isInteger(n) ? n : n.toFixed(1)) + ' kg';
+
+function el(tag, attrs = {}, ...hijos) {
+  const svg = ['svg','g','line','circle','rect','text','path','polygon','tspan','title'].includes(tag);
+  const e = svg ? document.createElementNS('http://www.w3.org/2000/svg', tag) : document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.setAttribute('class', v);
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v);
+  }
+  for (const h of hijos.flat()) {
+    if (h === null || h === undefined || h === false) continue;
+    e.append(h instanceof Node ? h : document.createTextNode(String(h)));
+  }
+  return e;
+}
+
+async function api(ruta) {
+  const r = await fetch(ruta);
+  let cuerpo = null;
+  try { cuerpo = await r.json(); } catch (_) { /* respuesta sin JSON */ }
+  if (!r.ok) throw new Error((cuerpo && cuerpo.detalle) || `La API respondió ${r.status}`);
+  return cuerpo;
+}
+
+/* =========================================================
+   Mapa
+   ========================================================= */
+
+const svg = $('#mapa');
+const capas = {};
+
+function calcularPosiciones() {
+  const conocidos = estado.nodos.filter(n => UBICACION[n.id]);
+  // escala uniforme en km para que el mapa no se deforme
+  const kmLat = 111.0, kmLng = 111.0 * Math.cos(34.6 * Math.PI / 180);
+  const pts = conocidos.map(n => ({ id: n.id, x: UBICACION[n.id][1] * kmLng, y: -UBICACION[n.id][0] * kmLat }));
+  const minX = Math.min(...pts.map(p => p.x)), maxX = Math.max(...pts.map(p => p.x));
+  const minY = Math.min(...pts.map(p => p.y)), maxY = Math.max(...pts.map(p => p.y));
+  const ancho = 800, alto = 600, margen = 80;
+  const esc = Math.min((ancho - 2 * margen) / (maxX - minX || 1), (alto - 2 * margen) / (maxY - minY || 1));
+  const offX = (ancho - (maxX - minX) * esc) / 2, offY = (alto - (maxY - minY) * esc) / 2;
+  estado.proy = ([lat, lng]) => ({ x: offX + (lng * kmLng - minX) * esc, y: offY + (-lat * kmLat - minY) * esc });
+  pts.forEach(p => { estado.pos[p.id] = { x: offX + (p.x - minX) * esc, y: offY + (p.y - minY) * esc }; });
+
+  const sueltos = estado.nodos.filter(n => !UBICACION[n.id]);
+  sueltos.forEach((n, i) => {
+    const ang = (2 * Math.PI * i) / sueltos.length;
+    estado.pos[n.id] = { x: 400 + 220 * Math.cos(ang), y: 300 + 200 * Math.sin(ang) };
+  });
+}
+
+function dibujarMapa() {
+  svg.innerHTML = '';
+  // cuadricula de fondo
+  const cuad = el('g', { class: 'cuadricula' });
+  for (let x = 0; x <= 800; x += 40) cuad.append(el('line', { x1: x, y1: 0, x2: x, y2: 600 }));
+  for (let y = 0; y <= 600; y += 40) cuad.append(el('line', { x1: 0, y1: y, x2: 800, y2: y }));
+  svg.append(cuad);
+
+  // Rio de la Plata (costa aproximada, al este)
+  if (estado.proy) {
+    const costa = [[-34.700, -58.345], [-34.650, -58.352], [-34.625, -58.358], [-34.600, -58.362],
+                   [-34.585, -58.380], [-34.570, -58.400], [-34.555, -58.430], [-34.535, -58.455], [-34.500, -58.480]]
+      .map(estado.proy);
+    const d = 'M ' + costa.map(p => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L ');
+    svg.append(el('path', { class: 'agua', d: d + ' L 900 -100 L 900 700 Z' }));
+    svg.append(el('path', { class: 'costa', d }));
+    const t = estado.proy([-34.572, -58.368]);
+    const tx = Math.min(t.x, 720), ty = Math.max(t.y, 120);
+    svg.append(el('text', { class: 'rio-txt', x: tx, y: ty, transform: `rotate(38 ${tx} ${ty})`, 'text-anchor': 'middle' }, 'RÍO DE LA PLATA'));
+  }
+
+  capas.aristas = el('g'); capas.trazo = el('g'); capas.km = el('g');
+  capas.paquetes = el('g'); capas.nodos = el('g'); capas.orden = el('g');
+  svg.append(capas.aristas, capas.trazo, capas.km, capas.paquetes, capas.nodos, capas.orden);
+
+  for (const r of estado.rutas) {
+    const a = estado.pos[r.origen], b = estado.pos[r.destino];
+    if (!a || !b) continue;
+    const k = clave(r.origen, r.destino);
+    capas.aristas.append(el('line', { class: 'arista', 'data-k': k, x1: a.x, y1: a.y, x2: b.x, y2: b.y }));
+    const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const txt = String(r.costo % 1 === 0 ? r.costo : r.costo.toFixed(1));
+    const w = 10 + txt.length * 7.5;
+    capas.km.append(el('g', { class: 'km', 'data-k': k },
+      el('rect', { x: mx - w / 2, y: my - 10, width: w, height: 20, rx: 6 }),
+      el('text', { x: mx, y: my + 0.5 }, txt)));
+  }
+
+  for (const n of estado.nodos) {
+    const p = estado.pos[n.id];
+    const dep = n.tipo === 'DEPOSITO';
+    const [dx, dy, anc] = ETIQUETA[n.id] || [0, 36, 'middle'];
+    const g = el('g', { class: 'nodo' + (dep ? ' deposito' : ''), 'data-id': n.id, transform: `translate(${p.x} ${p.y})`,
+      onclick: () => elegirNodo(n.id) },
+      el('title', {}, n.nombre),
+      dep ? el('rect', { class: 'forma', x: -20, y: -20, width: 40, height: 40, rx: 8 })
+          : el('circle', { class: 'forma', r: 19 }),
+      el('text', { class: 'sigla' }, n.id),
+      el('text', { class: 'nombre', x: dx, y: dy, 'text-anchor': anc }, n.nombre.replace(' (Barracas)', '')));
+    capas.nodos.append(g);
+  }
+  dibujarPaquetes();
+  marcarSeleccion();
+}
+
+function dibujarPaquetes(clases = {}) {
+  capas.paquetes.innerHTML = '';
+  const porNodo = {};
+  for (const p of estado.paquetes) (porNodo[p.nodoId] ||= []).push(p);
+  for (const [id, lista] of Object.entries(porNodo)) {
+    const pos = estado.pos[id];
+    if (!pos) continue;
+    lista.forEach((p, i) => {
+      const x = pos.x + 15 + i * 26, y = pos.y - 30;
+      capas.paquetes.append(el('g', { class: 'paq ' + (clases[p.id] || '') },
+        el('title', {}, `${p.nombre}: ${fmtKg(p.peso)}, ${fmtPlata(p.valor)}`),
+        el('rect', { x, y, width: 24, height: 16, rx: 3 }),
+        el('text', { x: x + 12, y: y + 8.5 }, p.id)));
+    });
+  }
+}
+
+function limpiarMapa() {
+  if (estado.animacion) { clearInterval(estado.animacion); estado.animacion = null; }
+  svg.querySelectorAll('.arista').forEach(a => a.setAttribute('class', 'arista'));
+  svg.querySelectorAll('.km').forEach(a => a.setAttribute('class', 'km'));
+  svg.querySelectorAll('.nodo').forEach(n => n.classList.remove('en-camino', 'apagado'));
+  capas.trazo.innerHTML = '';
+  capas.orden.innerHTML = '';
+  dibujarPaquetes();
+}
+
+function marcarCamino(vertices) {
+  limpiarMapa();
+  if (!vertices || vertices.length < 2) return;
+  const usadas = new Set();
+  for (let i = 0; i + 1 < vertices.length; i++) usadas.add(clave(vertices[i], vertices[i + 1]));
+  svg.querySelectorAll('.arista').forEach(a => a.classList.add(usadas.has(a.dataset.k) ? 'camino' : 'tenue'));
+  svg.querySelectorAll('.km').forEach(a => { if (usadas.has(a.dataset.k)) a.classList.add('activo'); });
+  svg.querySelectorAll('.nodo').forEach(n => {
+    if (vertices.includes(n.dataset.id)) n.classList.add('en-camino'); else n.classList.add('apagado');
+  });
+  const pts = vertices.map(v => estado.pos[v]);
+  let largo = 0;
+  for (let i = 1; i < pts.length; i++) largo += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+  const d = 'M ' + pts.map(p => `${p.x} ${p.y}`).join(' L ');
+  capas.trazo.append(el('path', { class: 'trazo', d, style: `--largo:${Math.ceil(largo)}` }));
+}
+
+function marcarArbol(aristas, animar = true) {
+  limpiarMapa();
+  const todas = [...svg.querySelectorAll('.arista')];
+  todas.forEach(a => a.classList.add('tenue', 'descartada'));
+  let i = 0;
+  const pintar = () => {
+    if (i >= aristas.length) { clearInterval(estado.animacion); estado.animacion = null; return; }
+    const k = clave(aristas[i].origen, aristas[i].destino);
+    const linea = svg.querySelector(`.arista[data-k="${k}"]`);
+    if (linea) linea.setAttribute('class', 'arista arbol');
+    const km = svg.querySelector(`.km[data-k="${k}"]`);
+    if (km) km.classList.add('activo');
+    const fila = document.querySelector(`.tramos li[data-i="${i}"]`);
+    if (fila) fila.style.opacity = 1;
+    i++;
+  };
+  if (!animar) { while (i < aristas.length) pintar(); return; }
+  pintar();
+  estado.animacion = setInterval(pintar, 380);
+}
+
+function marcarOrden(orden) {
+  limpiarMapa();
+  svg.querySelectorAll('.nodo').forEach(n => n.classList.add('apagado'));
+  let i = 0;
+  const pasos = [...document.querySelectorAll('.secuencia .paso')];
+  const pintar = () => {
+    if (i >= orden.length) {
+      clearInterval(estado.animacion); estado.animacion = null;
+      pasos.forEach(p => p.classList.remove('actual'));
+      return;
+    }
+    const id = orden[i], p = estado.pos[id];
+    svg.querySelector(`.nodo[data-id="${id}"]`)?.classList.remove('apagado');
+    capas.orden.append(el('g', { class: 'orden' },
+      el('circle', { cx: p.x - 17, cy: p.y - 17, r: 11 }),
+      el('text', { x: p.x - 17, y: p.y - 16.5 }, i + 1)));
+    pasos.forEach((s, j) => { s.classList.toggle('visto', j <= i); s.classList.toggle('actual', j === i); });
+    i++;
+  };
+  pintar();
+  estado.animacion = setInterval(pintar, 500);
+}
+
+/* =========================================================
+   Seleccion de origen / destino
+   ========================================================= */
+
+function elegirNodo(id) {
+  // primer toque: origen. segundo toque: destino. tercero: arranca de nuevo.
+  if (estado._esperandoDestino && id !== estado.origen) {
+    estado.destino = id;
+    estado._esperandoDestino = false;
+  } else {
+    estado.origen = id;
+    estado._esperandoDestino = true;
+  }
+  sincronizarSelects();
+  marcarSeleccion();
+  const p = PESTANAS.find(p => p.id === estado.pestana);
+  if (p && p.alTocarNodo) p.alTocarNodo();
+}
+
+function marcarSeleccion() {
+  svg.querySelectorAll('.nodo').forEach(n => {
+    n.classList.toggle('es-origen', !!(n.dataset.id === estado.origen && PESTANAS.find(p => p.id === estado.pestana)?.usaOrigen));
+    n.classList.toggle('es-destino', !!(n.dataset.id === estado.destino && PESTANAS.find(p => p.id === estado.pestana)?.usaDestino));
+  });
+  const s = $('#seleccion');
+  s.innerHTML = '';
+  const p = PESTANAS.find(p => p.id === estado.pestana);
+  if (p && p.usaOrigen) s.append(el('span', { class: 'o' }, estado.origen));
+  if (p && p.usaDestino) s.append(' → ', el('span', { class: 'd' }, estado.destino));
+}
+
+function selectNodo(cual) {
+  const s = el('select', { class: 'sel-' + cual, onchange: e => {
+    estado[cual] = e.target.value; estado._esperandoDestino = false;
+    sincronizarSelects(); marcarSeleccion();
+  } });
+  for (const n of estado.nodos) s.append(el('option', { value: n.id }, `${n.id} · ${n.nombre.replace(' (Barracas)', '')}`));
+  s.value = estado[cual];
+  return s;
+}
+function sincronizarSelects() {
+  document.querySelectorAll('.sel-origen').forEach(s => s.value = estado.origen);
+  document.querySelectorAll('.sel-destino').forEach(s => s.value = estado.destino);
+}
+const campo = (etiqueta, control) => el('div', { class: 'campo' }, el('label', {}, etiqueta), control);
+
+/* =========================================================
+   Pestanas
+   ========================================================= */
+
+const PESTANAS = [
+  { id: 'camino', titulo: 'Camino corto', tec: 'Dijkstra', usaOrigen: true, usaDestino: true, render: pCamino },
+  { id: 'recorridos', titulo: 'Recorridos', tec: 'BFS · DFS', usaOrigen: true, render: pRecorridos },
+  { id: 'arbol', titulo: 'Red mínima', tec: 'Prim · Kruskal', usaOrigen: true, render: pArbol },
+  { id: 'rutas', titulo: 'Rutas posibles', tec: 'Backtracking', usaOrigen: true, usaDestino: true, render: pRutas },
+  { id: 'distancias', titulo: 'Distancias', tec: 'Floyd-Warshall', usaOrigen: true, usaDestino: true, render: pDistancias },
+  { id: 'camioneta', titulo: 'Cargar', tec: 'Greedy · PD', render: pCamioneta },
+  { id: 'ordenar', titulo: 'Ordenar', tec: 'Quick · Merge', render: pOrdenar },
+  { id: 'repartir', titulo: 'Repartir', tec: 'Branch & Bound', render: pRepartir },
+];
+
+function dibujarPestanas() {
+  const nav = $('#pestanas');
+  nav.innerHTML = '';
+  for (const p of PESTANAS) {
+    nav.append(el('button', { class: p.id === estado.pestana ? 'activa' : '', onclick: () => abrir(p.id) },
+      p.titulo, el('small', {}, p.tec)));
+  }
+}
+
+function abrir(id) {
+  estado.pestana = id;
+  estado._esperandoDestino = false;
+  dibujarPestanas();
+  limpiarMapa();
+  const t = $('#tarjeta');
+  t.innerHTML = '';
+  PESTANAS.find(p => p.id === id).render(t);
+  marcarSeleccion();
+}
+
+function encabezado(t, titulo, que, chips) {
+  t.append(el('h2', {}, titulo), el('p', { class: 'que' }, que),
+    el('div', { class: 'chip-tec' }, chips.map(c => el('span', {}, c))));
+}
+
+async function ejecutar(boton, salida, tarea) {
+  boton && (boton.disabled = true);
+  try { await tarea(); }
+  catch (e) { salida.innerHTML = ''; salida.append(el('div', { class: 'error' }, e.message)); }
+  finally { boton && (boton.disabled = false); }
+}
+
+/* ---------- Dijkstra ---------- */
+function pCamino(t) {
+  encabezado(t, 'Camino más corto', 'La ruta de menos kilómetros entre dos puntos de la red.',
+    ['Dijkstra', 'cola de prioridad', 'O((V + E) log V)']);
+  const salida = el('div', { class: 'resultado' });
+  const btn = el('button', { class: 'btn', onclick: () => calcular() }, 'Calcular');
+  t.append(el('div', { class: 'controles' }, campo('Origen', selectNodo('origen')), campo('Destino', selectNodo('destino')), btn), salida);
+
+  async function calcular() {
+    await ejecutar(btn, salida, async () => {
+      const c = await api(`/api/grafo/dijkstra?origen=${estado.origen}&destino=${estado.destino}`);
+      salida.innerHTML = '';
+      const v = c.vertices || [];
+      if (!v.length) { salida.append(el('div', { class: 'vacio' }, 'No hay camino entre esos puntos.')); limpiarMapa(); return; }
+      salida.append(el('div', { class: 'grande' }, el('b', {}, fmtKm(c.costoTotal)), el('span', {}, `${v.length - 1} tramos · ${v.length} puntos`)));
+      const ul = el('ul', { class: 'tramos' });
+      for (let i = 0; i + 1 < v.length; i++) {
+        ul.append(el('li', {}, el('span', { class: 'ids' }, el('span', { class: 'n' }, i + 1), v[i], el('em', {}, '→'), v[i + 1],
+          el('em', {}, estado.nombre[v[i + 1]])), el('span', { class: 'c' }, fmtKm(estado.costo[clave(v[i], v[i + 1])] ?? 0))));
+      }
+      salida.append(ul);
+      const directa = estado.costo[clave(estado.origen, estado.destino)];
+      if (directa !== undefined && v.length > 2 && directa > c.costoTotal) {
+        salida.append(el('div', { class: 'nota', html: `La ruta directa ${estado.origen}–${estado.destino} mide <b>${fmtKm(directa)}</b>, pero dando la vuelta se hacen <b>${fmtKm(c.costoTotal)}</b>. Eso es la relajación de aristas.` }));
+      }
+      marcarCamino(v);
+    });
+  }
+  t._calcular = calcular;
+  PESTANAS[0].alTocarNodo = () => { if (!estado._esperandoDestino) calcular(); };
+  calcular();
+}
+
+/* ---------- BFS / DFS ---------- */
+function pRecorridos(t) {
+  encabezado(t, 'Recorrer la red', 'En qué orden se visitan los barrios saliendo desde un punto. BFS avanza por niveles (cola), DFS va a fondo por una rama (pila o recursión).',
+    ['BFS', 'DFS', 'O(V + E)']);
+  const salida = el('div', { class: 'resultado' }, el('div', { class: 'vacio' }, 'Elegí el origen y tocá BFS o DFS.'));
+  const bBfs = el('button', { class: 'btn', onclick: () => correr('bfs', bBfs) }, 'BFS');
+  const bDfs = el('button', { class: 'btn sec', onclick: () => correr('dfs', bDfs) }, 'DFS');
+  t.append(el('div', { class: 'controles' }, campo('Origen', selectNodo('origen')), bBfs, bDfs), salida);
+
+  async function correr(tipo, btn) {
+    await ejecutar(btn, salida, async () => {
+      const orden = await api(`/api/grafo/${tipo}?origen=${estado.origen}`);
+      salida.innerHTML = '';
+      salida.append(el('div', { class: 'grande' }, el('b', {}, tipo.toUpperCase()), el('span', {}, `${orden.length} barrios visitados desde ${estado.origen}`)));
+      salida.append(el('div', { class: 'secuencia' }, orden.map((id, i) =>
+        el('span', { class: 'paso' }, el('small', {}, i + 1), id))));
+      salida.append(el('div', { class: 'nota', html: tipo === 'bfs'
+        ? 'BFS usa una <b>cola</b>: primero todos los vecinos directos, después los vecinos de esos, y así.'
+        : 'DFS usa una <b>pila</b> (o recursión): sigue un camino hasta que no puede avanzar y recién ahí retrocede.' }));
+      marcarOrden(orden);
+    });
+  }
+  PESTANAS[1].alTocarNodo = () => correr('bfs', bBfs);
+}
+
+/* ---------- Prim / Kruskal ---------- */
+function pArbol(t) {
+  encabezado(t, 'Red mínima (MST)', 'El conjunto de rutas más barato que deja todos los barrios conectados, sin ciclos.',
+    ['Prim · O(E log V)', 'Kruskal + Union-Find · O(E log E)']);
+  const salida = el('div', { class: 'resultado' }, el('div', { class: 'vacio' }, 'Elegí un algoritmo.'));
+  const bPrim = el('button', { class: 'btn', onclick: () => correr('prim', bPrim) }, 'Prim');
+  const bKru = el('button', { class: 'btn sec', onclick: () => correr('kruskal', bKru) }, 'Kruskal');
+  t.append(el('div', { class: 'controles' }, campo('Origen (Prim)', selectNodo('origen')), bPrim, bKru), salida);
+
+  async function correr(tipo, btn) {
+    await ejecutar(btn, salida, async () => {
+      const url = tipo === 'prim' ? `/api/grafo/prim?origen=${estado.origen}` : '/api/grafo/kruskal';
+      const mst = await api(url);
+      salida.innerHTML = '';
+      salida.append(el('div', { class: 'resumen-fila' },
+        el('div', { class: 'dato' }, el('small', {}, 'Costo total'), el('b', {}, fmtKm(mst.costoTotal))),
+        el('div', { class: 'dato' }, el('small', {}, 'Rutas usadas'), el('b', {}, `${mst.aristas.length} de ${estado.rutas.length}`)),
+        el('div', { class: 'dato' }, el('small', {}, 'Algoritmo'), el('b', {}, tipo === 'prim' ? 'Prim' : 'Kruskal'))));
+      const ul = el('ul', { class: 'tramos' });
+      mst.aristas.forEach((a, i) => ul.append(el('li', { 'data-i': i, style: 'opacity:.25' },
+        el('span', { class: 'ids' }, el('span', { class: 'n' }, i + 1), a.origen, el('em', {}, '—'), a.destino),
+        el('span', { class: 'c' }, fmtKm(a.costo)))));
+      salida.append(ul);
+      salida.append(el('div', { class: 'nota', html: tipo === 'prim'
+        ? `Prim arranca en <b>${estado.origen}</b> y en cada paso suma la ruta más barata que conecta un barrio nuevo.`
+        : 'Kruskal ordena todas las rutas de menor a mayor y agrega cada una <b>si no forma ciclo</b> (lo controla Union-Find).' }));
+      marcarArbol(mst.aristas);
+    });
+  }
+  PESTANAS[2].alTocarNodo = () => correr('prim', bPrim);
+}
+
+/* ---------- Backtracking ---------- */
+function pRutas(t) {
+  encabezado(t, 'Todas las rutas posibles', 'Lista todos los caminos sin repetir barrios que no superen un máximo de km ni de saltos.',
+    ['Backtracking', 'poda por costo y saltos', 'exponencial']);
+  const iKm = el('input', { type: 'number', value: 22, min: 0, step: 1 });
+  const iSaltos = el('input', { type: 'number', value: 5, min: 0, step: 1 });
+  const salida = el('div', { class: 'resultado' });
+  const btn = el('button', { class: 'btn', onclick: () => buscar() }, 'Buscar');
+  t.append(el('div', { class: 'controles' }, campo('Origen', selectNodo('origen')), campo('Destino', selectNodo('destino')),
+    campo('Km máx.', iKm), campo('Saltos máx.', iSaltos), btn), salida);
+
+  async function buscar() {
+    await ejecutar(btn, salida, async () => {
+      const rutas = await api(`/api/grafo/rutas?origen=${estado.origen}&destino=${estado.destino}&costoMaximo=${iKm.value}&saltosMaximos=${iSaltos.value}`);
+      salida.innerHTML = '';
+      if (!rutas.length) { limpiarMapa(); salida.append(el('div', { class: 'vacio' }, 'Ninguna ruta cumple esos límites. Probá subir los km o los saltos.')); return; }
+      rutas.sort((a, b) => a.costoTotal - b.costoTotal || a.vertices.length - b.vertices.length);
+      salida.append(el('div', { class: 'resumen-fila' },
+        el('div', { class: 'dato' }, el('small', {}, 'Rutas válidas'), el('b', {}, rutas.length)),
+        el('div', { class: 'dato' }, el('small', {}, 'La más corta'), el('b', {}, fmtKm(rutas[0].costoTotal))),
+        el('div', { class: 'dato' }, el('small', {}, 'La más larga'), el('b', {}, fmtKm(rutas[rutas.length - 1].costoTotal)))));
+      const lista = el('div', { class: 'lista-rutas' });
+      rutas.forEach((r, i) => {
+        const item = el('button', { class: 'ruta-item' + (i === 0 ? ' activa' : ''), onclick: () => {
+          lista.querySelectorAll('.ruta-item').forEach(x => x.classList.remove('activa'));
+          item.classList.add('activa'); marcarCamino(r.vertices);
+        } }, el('span', { class: 'n' }, '#' + (i + 1)), el('span', { class: 'camino' }, r.vertices.join(' → ')),
+          el('span', { class: 'km' }, fmtKm(r.costoTotal), el('span', { class: 'saltos' }, `${r.vertices.length - 1} saltos`)));
+        lista.append(item);
+      });
+      salida.append(lista);
+      salida.append(el('div', { class: 'nota', html: 'Tocá una ruta para verla en el mapa. La poda corta una rama apenas los km acumulados o los saltos se pasan del límite.' }));
+      marcarCamino(rutas[0].vertices);
+    });
+  }
+  PESTANAS[3].alTocarNodo = () => { if (!estado._esperandoDestino) buscar(); };
+  buscar();
+}
+
+/* ---------- Floyd-Warshall ---------- */
+function pDistancias(t) {
+  encabezado(t, 'Distancias entre todos', 'La distancia mínima de cada barrio a cada otro, calculada toda de una vez.',
+    ['Floyd-Warshall', 'O(V³)', 'detecta ciclos negativos']);
+  const salida = el('div', { class: 'resultado' });
+  t.append(salida);
+  ejecutar(null, salida, async () => {
+    const d = await api('/api/grafo/floyd');
+    const ids = estado.nodos.map(n => n.id);
+    const tabla = el('table', { class: 'matriz' });
+    tabla.append(el('tr', {}, el('th', {}, ''), ids.map(id => el('th', {}, id))));
+    for (const a of ids) {
+      tabla.append(el('tr', {}, el('th', {}, a), ids.map(b => {
+        const v = d[`${a}->${b}`];
+        const txt = v === undefined || v === null ? '∞' : (v % 1 === 0 ? v : v.toFixed(1));
+        return el('td', { class: a === b ? 'cero' : '', title: `${a} → ${b}`, 'data-par': `${a}->${b}`, onclick: () => mostrarPar(a, b) }, txt);
+      })));
+    }
+    salida.innerHTML = '';
+    const nota = el('div', { class: 'nota', html: 'Tocá cualquier celda (o dos barrios en el mapa) para ver ese camino.' });
+    salida.append(el('div', { class: 'matriz-caja' }, tabla), nota);
+
+    async function mostrarPar(a, b) {
+      if (a === b) return;
+      tabla.querySelectorAll('td.marcada').forEach(x => x.classList.remove('marcada'));
+      tabla.querySelector(`td[data-par="${a}->${b}"]`)?.classList.add('marcada');
+      estado.origen = a; estado.destino = b; marcarSeleccion();
+      try {
+        const c = await api(`/api/grafo/dijkstra?origen=${a}&destino=${b}`);
+        marcarCamino(c.vertices);
+        nota.innerHTML = `<b>${a} → ${b}: ${fmtKm(d[`${a}->${b}`])}</b> &nbsp;por&nbsp; ${c.vertices.join(' → ')}`;
+      } catch (err) { nota.textContent = err.message; }
+    }
+    PESTANAS[4].alTocarNodo = () => { if (!estado._esperandoDestino) mostrarPar(estado.origen, estado.destino); };
+  });
+}
+
+/* ---------- Greedy vs PD ---------- */
+const COLORES = ['#2C55B8', '#23735F', '#E2552B', '#C08A1E', '#7A4FA0', '#6B6B6B'];
+function colorPaquete(id) {
+  const i = estado.paquetes.findIndex(p => p.id === id);
+  return COLORES[(i < 0 ? 0 : i) % COLORES.length];
+}
+function barraCarga(items, capacidad) {
+  const barra = el('div', { class: 'barra-carga' });
+  for (const p of items) {
+    barra.append(el('div', { style: `width:${(100 * p.peso / capacidad).toFixed(2)}%;background:${colorPaquete(p.id)}`, title: `${p.id}: ${fmtKg(p.peso)}` }, p.id));
+  }
+  return barra;
+}
+
+function pCamioneta(t) {
+  encabezado(t, 'Cargar la camioneta', 'Qué paquetes llevar para ganar lo máximo sin pasarse del peso. Mismo problema, dos técnicas.',
+    ['Greedy por $/kg · O(n log n)', 'Mochila 0/1 con PD · O(n·W)']);
+  const iCap = el('input', { type: 'number', value: 50, min: 1, step: 1 });
+  const salida = el('div', { class: 'resultado' });
+  const btn = el('button', { class: 'btn', onclick: () => comparar() }, 'Comparar');
+  t.append(el('div', { class: 'controles' }, campo('Capacidad (kg)', iCap), btn), salida);
+
+  function caja(titulo, r, cap, gana) {
+    return el('div', { class: 'caja-tec' + (gana ? ' gana' : '') },
+      el('h3', {}, titulo, gana ? el('span', { class: 'sello' }, 'MEJOR') : null),
+      el('div', { class: 'tec' }, r.tecnica),
+      el('div', { class: 'plata' }, fmtPlata(r.valorTotal)),
+      barraCarga(r.elegidos, cap),
+      el('div', { class: 'barra-pie' }, el('span', {}, `${fmtKg(r.pesoTotal)} de ${fmtKg(cap)}`), el('span', {}, `${r.elegidos.length} paquetes`)),
+      el('div', { class: 'paquetes-mini' }, r.elegidos.map(p => el('span', {}, `${p.id} → ${p.nodoId}`))));
+  }
+
+  async function comparar() {
+    await ejecutar(btn, salida, async () => {
+      const cap = Math.max(1, Math.floor(Number(iCap.value) || 50));
+      const [g, pd] = await Promise.all([api(`/api/seleccion/greedy?capacidad=${cap}`), api(`/api/seleccion/dinamica?capacidad=${cap}`)]);
+      salida.innerHTML = '';
+      const pdGana = pd.valorTotal > g.valorTotal + 1e-9;
+      salida.append(el('div', { class: 'duo' }, caja('Greedy', g, cap, false), caja('Programación dinámica', pd, cap, pdGana || pd.valorTotal === g.valorTotal)));
+      salida.append(el('div', { class: 'nota', html: pdGana
+        ? `Greedy agarra primero el paquete de mejor $/kg sin mirar qué combinación conviene. La PD prueba todas las combinaciones y gana <b>${fmtPlata(pd.valorTotal - g.valorTotal)}</b> más. Por eso greedy <b>no</b> es óptimo en la mochila 0/1.`
+        : 'Con esta capacidad las dos técnicas llegan al mismo valor.' }));
+      const clases = {};
+      estado.paquetes.forEach(p => clases[p.id] = 'apagado');
+      pd.elegidos.forEach(p => clases[p.id] = 'elegido');
+      limpiarMapa();
+      dibujarPaquetes(clases);
+      const destinos = new Set(pd.elegidos.map(p => p.nodoId));
+      svg.querySelectorAll('.nodo').forEach(n => { if (!destinos.has(n.dataset.id) && n.dataset.id !== 'DEP') n.classList.add('apagado'); });
+    });
+  }
+  comparar();
+}
+
+/* ---------- QuickSort / MergeSort ---------- */
+function pOrdenar(t) {
+  encabezado(t, 'Ordenar paquetes', 'Ordena los paquetes de menor a mayor según el criterio elegido.',
+    ['QuickSort · O(n log n) promedio', 'MergeSort · O(n log n) estable']);
+  const sAlg = el('select', {}, el('option', { value: 'quicksort' }, 'QuickSort'), el('option', { value: 'mergesort' }, 'MergeSort'));
+  const sCrit = el('select', {}, el('option', { value: 'ratio' }, '$ por kg'), el('option', { value: 'peso' }, 'Peso'), el('option', { value: 'valor' }, 'Valor'));
+  const salida = el('div', { class: 'resultado' });
+  const btn = el('button', { class: 'btn', onclick: () => ordenar() }, 'Ordenar');
+  t.append(el('div', { class: 'controles' }, campo('Algoritmo', sAlg), campo('Criterio', sCrit), btn), salida);
+
+  async function ordenar() {
+    await ejecutar(btn, salida, async () => {
+      const lista = await api(`/api/seleccion/${sAlg.value}?criterio=${sCrit.value}`);
+      const c = sCrit.value;
+      const tabla = el('table', { class: 'tabla' },
+        el('tr', {}, el('th', {}, '#'), el('th', {}, 'Paquete'), el('th', {}, 'Destino'),
+          el('th', { class: 'num' + (c === 'peso' ? ' criterio' : '') }, 'Peso'),
+          el('th', { class: 'num' + (c === 'valor' ? ' criterio' : '') }, 'Valor'),
+          el('th', { class: 'num' + (c === 'ratio' ? ' criterio' : '') }, '$/kg')));
+      lista.forEach((p, i) => tabla.append(el('tr', {},
+        el('td', { class: 'pos' }, i + 1), el('td', {}, p.id), el('td', {}, p.nodoId ?? '—'),
+        el('td', { class: 'num' + (c === 'peso' ? ' criterio' : '') }, fmtKg(p.peso)),
+        el('td', { class: 'num' + (c === 'valor' ? ' criterio' : '') }, fmtPlata(p.valor)),
+        el('td', { class: 'num' + (c === 'ratio' ? ' criterio' : '') }, p.peso ? Math.round(p.valor / p.peso) : '—'))));
+      salida.innerHTML = '';
+      salida.append(tabla, el('div', { class: 'nota', html: sAlg.value === 'quicksort'
+        ? 'QuickSort elige un pivote y separa menores y mayores. En el peor caso es O(n²).'
+        : 'MergeSort parte la lista a la mitad, ordena cada mitad y las mezcla. Siempre O(n log n) y es <b>estable</b>: los empates quedan en el orden original.' }));
+    });
+  }
+  ordenar();
+}
+
+/* ---------- Branch & Bound ---------- */
+function pRepartir(t) {
+  encabezado(t, 'Repartir en camionetas', 'Reparte todos los paquetes entre k camionetas buscando que la más cargada lleve lo menos posible.',
+    ['Branch & Bound', 'cota: máx(carga actual, total / k)', 'exponencial con poda']);
+  const rango = el('input', { type: 'range', min: 1, max: 6, value: 3 });
+  const valor = el('b', {}, '3');
+  rango.addEventListener('input', () => { valor.textContent = rango.value; });
+  rango.addEventListener('change', () => repartir());
+  const salida = el('div', { class: 'resultado' });
+  const btn = el('button', { class: 'btn', onclick: () => repartir() }, 'Repartir');
+  t.append(el('div', { class: 'controles' }, campo('Camionetas', el('div', { class: 'rango' }, rango, valor)), btn), salida);
+
+  async function repartir() {
+    await ejecutar(btn, salida, async () => {
+      const k = Number(rango.value);
+      const r = await api(`/api/seleccion/repartir?contenedores=${k}`);
+      const total = estado.paquetes.reduce((s, p) => s + p.peso, 0) || 1;
+      const escala = Math.max(r.cargaMaxima, total / k) || 1;
+      salida.innerHTML = '';
+      salida.append(el('div', { class: 'resumen-fila' },
+        el('div', { class: 'dato' }, el('small', {}, 'La más cargada'), el('b', {}, fmtKg(r.cargaMaxima))),
+        el('div', { class: 'dato' }, el('small', {}, 'Nodos explorados'), el('b', {}, Number(r.nodosExplorados).toLocaleString('es-AR'))),
+        el('div', { class: 'dato' }, el('small', {}, 'Ramas podadas'), el('b', {}, Number(r.nodosPodados).toLocaleString('es-AR')))));
+      const cont = el('div', { class: 'camionetas' });
+      const clases = {};
+      Object.entries(r.porContenedor).forEach(([nombre, items], i) => {
+        const carga = items.reduce((s, p) => s + p.peso, 0);
+        items.forEach(p => clases[p.id] = 'camioneta-' + ((i % 6) + 1));
+        const barra = el('div', { class: 'barra-carga' });
+        items.forEach(p => barra.append(el('div', { style: `width:${(100 * p.peso / escala).toFixed(2)}%;background:${COLORES[i % 6]}`, title: `${p.id}: ${fmtKg(p.peso)} → ${p.nodoId}` }, p.id)));
+        cont.append(el('div', { class: 'camioneta' + (Math.abs(carga - r.cargaMaxima) < 1e-9 ? ' max' : '') },
+          el('span', { class: 'nom' }, nombre), barra, el('span', { class: 'tot' }, fmtKg(carga))));
+      });
+      salida.append(cont);
+      salida.append(el('div', { class: 'nota', html: `Total: <b>${fmtKg(total)}</b>. Ninguna solución puede bajar de ${fmtKg(Math.ceil(total / k * 10) / 10)} (el total dividido ${k}): esa es la cota que usa la poda. En el mapa, cada paquete toma el color de su camioneta.` }));
+      limpiarMapa();
+      dibujarPaquetes(clases);
+    });
+  }
+  repartir();
+}
+
+/* =========================================================
+   Arranque
+   ========================================================= */
+
+async function iniciar() {
+  const est = $('#estado'), txt = $('#estado-txt');
+  try {
+    const m = await api('/api/mapa');
+    estado.nodos = m.nodos;
+    estado.rutas = m.rutas;
+    estado.paquetes = m.paquetes || [];
+    estado.nodos.forEach(n => estado.nombre[n.id] = n.nombre);
+    estado.rutas.forEach(r => estado.costo[clave(r.origen, r.destino)] = r.costo);
+    if (!estado.nodos.length) throw new Error('La base está vacía. Revisá que app.seed.enabled=true.');
+    if (!estado.nombre[estado.origen]) estado.origen = estado.nodos[0].id;
+    if (!estado.nombre[estado.destino]) estado.destino = estado.nodos[estado.nodos.length - 1].id;
+    est.classList.add('ok');
+    txt.textContent = `Neo4j conectado · ${estado.nodos.length} nodos · ${estado.rutas.length} rutas · ${estado.paquetes.length} paquetes`;
+    calcularPosiciones();
+    dibujarMapa();
+    dibujarPestanas();
+    abrir(estado.pestana);
+  } catch (e) {
+    est.classList.add('mal');
+    txt.textContent = 'Sin conexión con la API';
+    $('#tarjeta').append(el('h2', {}, 'No pude leer los datos'),
+      el('p', { class: 'que' }, e.message),
+      el('div', { class: 'nota', html: 'Fijate que esté corriendo Neo4j (<code>docker start neo4j-tpo</code>) y la app (<code>./mvnw spring-boot:run</code>), y recargá la página.' }));
+  }
+}
+iniciar();
+</script>
+</body>
+</html>
