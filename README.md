@@ -166,6 +166,16 @@ curl "http://localhost:8080/api/grafo/resumen"
 
 Tests: `./mvnw test`. Ejemplos de requests en `docs/api.http`.
 
+## Interfaz grafica
+
+Con Neo4j y la app corriendo, abrir http://localhost:8080.
+Muestra el mapa de la red y tiene una pestaña por algoritmo: Dijkstra, BFS/DFS,
+Prim/Kruskal, rutas con backtracking, Floyd-Warshall, mochila greedy vs PD,
+QuickSort/MergeSort y reparto con ramificacion y poda.
+Los datos del mapa salen del endpoint GET /api/mapa (MapaController).
+
+Video de presentacion: https://drive.google.com/file/d/1JTImAUc8AYhLIETuXrttvA1K_M6kXFSC/view?usp=sharing
+
 ## Estructura
 
 ```
